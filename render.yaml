@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: vision-inspector
+    runtime: python
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn goruntu_app:app --bind 0.0.0.0:$PORT --timeout 120 --workers 2
+    envVars:
+      - key: PYTHONIOENCODING
+        value: utf-8
+      - key: PYTHONUNBUFFERED
+        value: 1

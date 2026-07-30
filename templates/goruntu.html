@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0a0e17">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="/vision/manifest.json">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<title>Vision Inspector Pro</title>
+<style>
+:root {
+  --bg: #0a0e17; --bg2: #111827; --bg3: #1a2332;
+  --surface: #1e293b; --surface2: #263249;
+  --border: #2d3a50; --border2: #3d4f6a;
+  --text: #e2e8f0; --text2: #94a3b8; --text3: #64748b;
+  --primary: #3b82f6; --primary2: #2563eb;
+  --success: #22c55e; --success-bg: rgba(34,197,94,.15);
+  --danger: #ef4444; --danger-bg: rgba(239,68,68,.15);
+  --warning: #eab308; --warning-bg: rgba(234,179,8,.15);
+  --info: #06b6d4;
+  --radius: 12px; --radius-sm: 8px; --radius-lg: 16px;
+  --shadow: 0 8px 40px rgba(0,0,0,.6);
+  --font: 'Inter','Segoe UI','SF Pro Display',system-ui,-apple-system,sans-serif;
+}
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);font-family:var(--font);-webkit-tap-highlight-color:transparent;touch-action:manipulation;-webkit-font-smoothing:antialiased}
+body{display:flex;flex-direction:column;user-select:none}
+::-webkit-scrollbar{width:3px;height:3px}
+::-webkit-scrollbar-track{background:var(--bg2)}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+
+/* ===== Header ===== */
+#header{background:linear-gradient(135deg,#0f1729,#1a2332);border-bottom:1px solid var(--border);padding:6px 12px;display:flex;align-items:center;gap:10px;flex-shrink:0;z-index:20;height:44px}
+#header .logo{display:flex;align-items:center;gap:8px;flex:1;min-width:0}
+#header .logo .icon{width:28px;height:28px;border-radius:6px;background:linear-gradient(135deg,var(--primary),#6366f1);display:flex;align-items:center;justify-content:center;font-size:13px;color:#fff;flex-shrink:0}
+#header .logo h1{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:.3px}
+#header .logo h1 span{color:var(--primary)}
+#header .stats{display:flex;align-items:center;gap:12px;flex-shrink:0}
+.stat-item{display:flex;align-items:center;gap:4px;font-size:11px;font-weight:600;padding:3px 8px;border-radius:20px}
+.stat-item.total{background:var(--surface);color:var(--text2)}
+.stat-item.pass{background:var(--success-bg);color:var(--success)}
+.stat-item.fail{background:var(--danger-bg);color:var(--danger)}
+.stat-item i{font-size:9px}
+
+/* ===== Camera Section ===== */
+#camera-section{flex:1;position:relative;background:#000;overflow:hidden;display:flex;align-items:center;justify-content:center}
+#camera-section video{width:100%;height:100%;object-fit:contain}
+#cam-placeholder{position:absolute;top:0;left:0;width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--text3);gap:12px;background:#000}
+#cam-placeholder i{font-size:48px;opacity:.2}
+#cam-placeholder p{font-size:14px;font-weight:500}
+#cam-placeholder .hint{font-size:11px;color:var(--text3);opacity:.6}
+
+/* ===== Guide Overlay ===== */
+#guide-overlay{position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none}
+
+/* ===== Result Badge ===== */
+#result-badge{position:absolute;top:16px;right:16px;padding:8px 16px;border-radius:8px;font-size:16px;font-weight:800;letter-spacing:1px;display:none;align-items:center;gap:8px;z-index:5;box-shadow:0 4px 20px rgba(0,0,0,.5);backdrop-filter:blur(8px)}
+#result-badge.pass{display:flex;background:var(--success-bg);color:var(--success);border:1px solid rgba(34,197,94,.3)}
+#result-badge.fail{display:flex;background:var(--danger-bg);color:var(--danger);border:1px solid rgba(239,68,68,.3)}
+#result-badge i{font-size:14px}
+#result-badge .sub{font-size:10px;font-weight:400;opacity:.7;display:block}
+
+/* ===== Module Tabs ===== */
+#module-bar{display:flex;background:var(--bg2);border-top:1px solid var(--border);flex-shrink:0;overflow-x:auto;padding:0 4px;gap:2px}
+#module-bar::-webkit-scrollbar{display:none}
+.mod-tab{display:flex;align-items:center;gap:5px;padding:7px 14px;font-size:11px;font-weight:500;color:var(--text3);border-bottom:2px solid transparent;cursor:pointer;white-space:nowrap;transition:all .2s;flex-shrink:0}
+.mod-tab i{font-size:12px}
+.mod-tab.active{color:var(--primary);border-bottom-color:var(--primary);background:rgba(59,130,246,.06)}
+.mod-tab:hover:not(.active){color:var(--text2);background:rgba(255,255,255,.02)}
+
+/* ===== Controls ===== */
+#controls{background:var(--bg2);padding:6px 12px 8px;display:flex;gap:6px;align-items:center;flex-shrink:0;border-top:1px solid var(--border2)}
+#controls .btn{display:flex;align-items:center;justify-content:center;gap:5px;padding:9px 16px;border-radius:var(--radius-sm);border:none;font-size:12px;font-weight:600;cursor:pointer;transition:all .12s;flex:1;min-width:56px}
+#controls .btn:active{transform:scale(0.96)}
+.btn-capture{background:linear-gradient(135deg,var(--primary),#6366f1);color:#fff;font-size:14px;padding:10px 20px;flex:1.5!important;box-shadow:0 2px 12px rgba(59,130,246,.3)}
+.btn-capture:hover{box-shadow:0 4px 20px rgba(59,130,246,.4)}
+.btn-capture:disabled{opacity:.4;cursor:not-allowed;box-shadow:none;transform:none}
+.btn-auto{background:var(--surface);color:var(--text);border:1px solid var(--border)!important}
+.btn-auto.active{background:var(--success-bg);color:var(--success);border-color:rgba(34,197,94,.3)!important}
+.btn-auto.active i{animation:pulse 1.5s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.btn-settings{background:var(--surface);color:var(--text2);border:1px solid var(--border)!important}
+.btn-settings:hover{background:var(--surface2);color:var(--text)}
+.btn-icon{padding:9px!important;aspect-ratio:1;flex:0 0 auto!important}
+
+/* ===== Result Panel ===== */
+#result-bar{background:var(--bg3);padding:5px 12px;display:none;align-items:center;gap:16px;flex-shrink:0;border-top:1px solid var(--border);font-size:11px;min-height:32px;flex-wrap:wrap}
+#result-bar.visible{display:flex}
+#result-bar .label{color:var(--text3);font-weight:500}
+#result-bar .val{color:var(--text);font-weight:600;font-family:monospace}
+#result-bar .val.pass{color:var(--success)}
+#result-bar .val.fail{color:var(--danger)}
+#result-bar .val.conf{color:var(--info)}
+
+/* ===== Loading ===== */
+#loading{position:absolute;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.7);display:none;align-items:center;justify-content:center;z-index:10;backdrop-filter:blur(4px)}
+#loading.active{display:flex}
+#loading .spinner{width:36px;height:36px;border:3px solid var(--border);border-top-color:var(--primary);border-radius:50%;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+#loading .txt{color:var(--text2);font-size:12px;margin-top:8px;text-align:center}
+
+/* ===== Toast ===== */
+#toast{position:fixed;top:52px;left:50%;transform:translateX(-50%);z-index:30;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-sm);padding:8px 16px;font-size:12px;box-shadow:var(--shadow);transition:all .3s;opacity:0;pointer-events:none;max-width:85vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#toast.show{opacity:1}
+
+/* ===== Settings Panel ===== */
+#settings-panel{position:fixed;bottom:0;left:0;right:0;background:var(--bg2);border-radius:16px 16px 0 0;box-shadow:0 -8px 40px rgba(0,0,0,.6);transform:translateY(100%);transition:transform .35s cubic-bezier(.4,0,.2,1);z-index:25;max-height:75vh;overflow-y:auto}
+#settings-panel.open{transform:translateY(0)}
+#settings-panel .handle{text-align:center;padding:8px;cursor:pointer;position:sticky;top:0;background:var(--bg2);z-index:1}
+#settings-panel .handle::after{content:'';display:inline-block;width:40px;height:4px;background:var(--border);border-radius:2px}
+#settings-panel .content{padding:0 16px 24px}
+#settings-panel h2{font-size:15px;font-weight:600;margin-bottom:16px;display:flex;align-items:center;gap:8px}
+.setting-group{margin-bottom:16px}
+.setting-group label{display:block;font-size:11px;color:var(--text3);margin-bottom:4px;font-weight:500;text-transform:uppercase;letter-spacing:.5px}
+.setting-group input,.setting-group select{width:100%;background:var(--bg3);border:1px solid var(--border);color:var(--text);padding:8px 12px;border-radius:var(--radius-sm);font-size:13px;transition:border-color .2s}
+.setting-group input:focus,.setting-group select:focus{outline:none;border-color:var(--primary)}
+.setting-group input[type=range]{padding:0;background:transparent;border:none;accent-color:var(--primary)}
+.setting-group .range-label{display:flex;justify-content:space-between;font-size:11px;color:var(--text3);margin-top:2px}
+.setting-group .btn{width:100%;padding:9px;border-radius:var(--radius-sm);border:none;font-size:13px;font-weight:600;cursor:pointer;transition:all .15s}
+.btn-save{background:var(--primary);color:#fff}
+.btn-save:hover{background:var(--primary2)}
+.btn-secondary{background:var(--surface);color:var(--text2);border:1px solid var(--border)!important}
+.btn-secondary:hover{background:var(--surface2);color:var(--text)}
+.setting-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.setting-row2{display:flex;gap:8px;align-items:center}
+
+/* ===== History List ===== */
+.history-item{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border);font-size:12px}
+.history-item:last-child{border-bottom:none}
+.history-item .h-status{width:6px;height:6px;border-radius:50%;flex-shrink:0}
+.history-item .h-status.pass{background:var(--success)}
+.history-item .h-status.fail{background:var(--danger)}
+.history-item .h-time{color:var(--text3);font-size:10px;margin-left:auto;flex-shrink:0}
+
+/* ===== Responsive ===== */
+@media(min-width:768px){
+  #controls .btn{font-size:13px;padding:10px 20px}
+  .mod-tab{font-size:12px;padding:8px 18px}
+}
+@media(max-width:380px){
+  #header{padding:4px 8px;height:38px}
+  #header .logo h1{font-size:11px}
+  .stat-item{font-size:10px;padding:2px 6px}
+  .mod-tab{padding:6px 10px;font-size:10px}
+  #controls{padding:4px 8px 6px}
+  #controls .btn{padding:7px 10px;font-size:11px}
+  .btn-capture{font-size:12px;padding:8px 14px}
+}
+</style>
+</head>
+<body>
+
+<div id="header">
+  <div class="logo">
+    <div class="icon"><i class="fas fa-microchip"></i></div>
+    <h1>Vision <span>Inspector</span> Pro</h1>
+  </div>
+  <div class="stats">
+    <span class="stat-item total"><i class="fas fa-database"></i><span id="stat-total">0</span></span>
+    <span class="stat-item pass"><i class="fas fa-check"></i><span id="stat-pass">0</span></span>
+    <span class="stat-item fail"><i class="fas fa-times"></i><span id="stat-fail">0</span></span>
+  </div>
+</div>
+
+<div id="camera-section">
+  <video id="video" autoplay playsinline muted></video>
+  <div id="cam-placeholder">
+    <i class="fas fa-camera"></i>
+    <p>Kamera başlatılıyor...</p>
+    <span class="hint">HTTPS üzerinden güvenli bağlantı</span>
+  </div>
+  <canvas id="guide-overlay"></canvas>
+  <div id="result-badge"><i></i><span></span></div>
+  <div id="loading">
+    <div><div class="spinner"></div><div class="txt">İşleniyor...</div></div>
+  </div>
+</div>
+
+<div id="module-bar">
+  <div class="mod-tab active" data-mod="inkjet"><i class="fas fa-print"></i> Inkjet</div>
+  <div class="mod-tab" data-mod="count"><i class="fas fa-shapes"></i> Sayıcı</div>
+  <div class="mod-tab" data-mod="presence"><i class="fas fa-check-double"></i> Kontrol</div>
+</div>
+
+<div id="result-bar">
+  <div class="label" id="rb-label">Hazır</div>
+  <span class="val" id="rb-value"></span>
+  <span class="val conf" id="rb-conf"></span>
+</div>
+
+<div id="controls">
+  <button class="btn btn-capture" id="btn-capture" disabled><i class="fas fa-camera"></i> YAKALA</button>
+  <button class="btn btn-auto" id="btn-auto"><i class="fas fa-sync-alt"></i> Oto</button>
+  <button class="btn btn-settings" id="btn-settings"><i class="fas fa-sliders-h"></i></button>
+  <button class="btn btn-icon btn-settings" id="btn-history" title="Geçmiş"><i class="fas fa-clock"></i></button>
+</div>
+
+<div id="settings-panel">
+  <div class="handle" id="panel-handle"></div>
+  <div class="content" id="panel-content"></div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+'use strict';
+// ===== STATE =====
+const S = {
+  mod: 'inkjet',
+  cam: false,
+  stream: null,
+  busy: false,
+  autoMode: false,
+  autoTimer: null,
+  stats: {total:0, pass:0, fail:0},
+  lastResult: null,
+};
+
+// ===== DOM =====
+const $ = s => document.querySelector(s);
+const $$ = s => document.querySelectorAll(s);
+const vid = $('#video');
+const ph = $('#cam-placeholder');
+const overlay = $('#guide-overlay');
+const capBtn = $('#btn-capture');
+const autoBtn = $('#btn-auto');
+const setBtn = $('#btn-settings');
+const histBtn = $('#btn-history');
+const panel = $('#settings-panel');
+const panelContent = $('#panel-content');
+const resultBar = $('#result-bar');
+const rbLabel = $('#rb-label');
+const rbValue = $('#rb-value');
+const rbConf = $('#rb-conf');
+const badge = $('#result-badge');
+const loading = $('#loading');
+const toast = $('#toast');
+
+// ===== CAMERA =====
+async function startCam(facing = 'environment'){
+  try{
+    ph.style.display = 'flex';
+    ph.innerHTML = '<i class="fas fa-camera"></i><p>Kamera başlatılıyor...</p><span class="hint">İzin vermeniz gerekebilir</span>';
+    vid.style.display = 'none';
+    if (S.stream){ S.stream.getTracks().forEach(t => t.stop()); S.stream = null; }
+    S.stream = await navigator.mediaDevices.getUserMedia({
+      video: {facingMode: facing, width:{ideal:1920}, height:{ideal:1080}},
+      audio: false
+    });
+    vid.srcObject = S.stream;
+    await vid.play();
+    ph.style.display = 'none';
+    vid.style.display = 'block';
+    S.cam = true;
+    capBtn.disabled = false;
+    drawGuide();
+  }catch(e){
+    ph.innerHTML = `<i class="fas fa-exclamation-triangle" style="color:var(--warning)"></i>
+      <p>Kamera erişimi yok</p>
+      <span class="hint">${e.message.includes('NotAllowed') ? 'Kamera izni reddedildi' : e.message}</span>`;
+    capBtn.disabled = true;
+    S.cam = false;
+    if (e.name === 'NotAllowedError' || e.message.includes('Permission')) {
+      showToast('🔒 Kamera izni gerekiyor. Tarayıcı ayarlarından izin verin.');
+    }
+  }
+}
+
+function stopCam(){
+  if (S.stream) { S.stream.getTracks().forEach(t => t.stop()); S.stream = null; }
+  vid.srcObject = null;
+  vid.style.display = 'none';
+  ph.style.display = 'flex';
+  ph.innerHTML = '<i class="fas fa-camera"></i><p>Kamera kapalı</p>';
+  S.cam = false;
+  capBtn.disabled = true;
+  stopAuto();
+}
+
+// ===== GUIDE =====
+function drawGuide(){
+  const r = vid.getBoundingClientRect();
+  overlay.width = r.width; overlay.height = r.height;
+  const ctx = overlay.getContext('2d');
+  ctx.clearRect(0, 0, overlay.width, overlay.height);
+  const pad = overlay.width * 0.06;
+  const fx = pad, fy = overlay.height * 0.1;
+  const fw = overlay.width - 2*pad, fh = overlay.height - 2*fy;
+  if (S.mod === 'inkjet'){
+    const nh = fh * 0.3, ny = overlay.height/2 - nh/2;
+    ctx.strokeStyle = 'rgba(59,130,246,.25)'; ctx.lineWidth = 1; ctx.setLineDash([4,4]);
+    ctx.strokeRect(fx+fw*0.05, ny, fw*0.9, nh); ctx.setLineDash([]);
+    const cl = 14;
+    ctx.strokeStyle = 'rgba(59,130,246,.45)'; ctx.lineWidth = 2;
+    ctx.beginPath();
+    [[fx+fw*0.05,ny],[fx+fw*0.05+cl,ny],[fx+fw*0.05,ny],[fx+fw*0.05,ny+cl],
+     [fx+fw*0.95-cl,ny],[fx+fw*0.95,ny],[fx+fw*0.95,ny],[fx+fw*0.95,ny+cl],
+     [fx+fw*0.05,ny+nh],[fx+fw*0.05+cl,ny+nh],[fx+fw*0.05,ny+nh],[fx+fw*0.05,ny+nh-cl],
+     [fx+fw*0.95-cl,ny+nh],[fx+fw*0.95,ny+nh],[fx+fw*0.95,ny+nh],[fx+fw*0.95,ny+nh-cl]]
+    .forEach((p,i) => { if (i%2===0) ctx.moveTo(p[0],p[1]); else ctx.lineTo(p[0],p[1]); });
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(59,130,246,.12)'; ctx.font = '9px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('OKUMA ALANI', overlay.width/2, ny+nh+12);
+    return;
+  }
+  ctx.strokeStyle = 'rgba(59,130,246,.15)'; ctx.lineWidth = 1; ctx.setLineDash([4,4]);
+  ctx.strokeRect(fx, fy, fw, fh); ctx.setLineDash([]);
+  const cl = 16;
+  ctx.strokeStyle = 'rgba(59,130,246,.35)'; ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(fx, fy+cl); ctx.lineTo(fx, fy); ctx.lineTo(fx+cl, fy);
+  ctx.moveTo(fx+fw-cl, fy); ctx.lineTo(fx+fw, fy); ctx.lineTo(fx+fw, fy+cl);
+  ctx.moveTo(fx+fw, fy+fh-cl); ctx.lineTo(fx+fw, fy+fh); ctx.lineTo(fx+fw-cl, fy+fh);
+  ctx.moveTo(fx+cl, fy+fh); ctx.lineTo(fx, fy+fh); ctx.lineTo(fx, fy+fh-cl);
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(59,130,246,.07)'; ctx.lineWidth = 1; ctx.setLineDash([2,4]);
+  ctx.beginPath();
+  ctx.moveTo(overlay.width/2, fy); ctx.lineTo(overlay.width/2, fy+fh);
+  ctx.moveTo(fx, overlay.height/2); ctx.lineTo(fx+fw, overlay.height/2);
+  ctx.stroke(); ctx.setLineDash([]);
+}
+window.addEventListener('resize', drawGuide);
+vid.addEventListener('loadedmetadata', drawGuide);
+
+// ===== CAPTURE =====
+capBtn.addEventListener('click', capture);
+async function capture(){
+  if (S.busy || !S.cam) return;
+  S.busy = true; loading.classList.add('active');
+  try{
+    const img = captureFrame();
+    const result = await process(img, S.mod);
+    S.lastResult = result;
+    showResult(result, S.mod);
+  }catch(e){
+    showToast('Hata: '+e.message);
+    badge.className = 'fail';
+    badge.querySelector('i').className = 'fas fa-exclamation-circle';
+    badge.querySelector('span').textContent = 'HATA';
+  }finally{
+    S.busy = false; loading.classList.remove('active');
+  }
+}
+
+function captureFrame(){
+  const c = document.createElement('canvas');
+  c.width = vid.videoWidth; c.height = vid.videoHeight;
+  c.getContext('2d').drawImage(vid, 0, 0);
+  return c.toDataURL('image/jpeg', 0.92);
+}
+
+async function process(imageData, mod){
+  const f = new FormData();
+  f.append('image', imageData.split(',')[1]);
+  const r = await fetch(`/api/vision/${mod}`, {method:'POST', body:f});
+  const d = await r.json();
+  if (d.error) throw new Error(d.error);
+  return d.data;
+}
+
+// ===== RESULTS =====
+function showResult(d, mod){
+  let status = 'pass', label = '', val = '', conf = '';
+  if (mod === 'inkjet'){
+    const ok = d.batch_no || d.skt;
+    status = ok ? 'pass' : 'fail';
+    label = ok ? '✓ OK' : '✗ TANINAMADI';
+    const parts = [];
+    if (d.batch_no) parts.push(`BN:${d.batch_no}`);
+    if (d.skt) parts.push(`SKT:${d.skt}`);
+    val = parts.join(' | ') || 'Metin bulunamadı';
+    conf = `%${(d.ocr_confidence*100).toFixed(0)}`;
+  }else if (mod === 'count'){
+    status = 'pass';
+    label = `✓ ${d.total} nesne`;
+    const c = d.counts;
+    const items = [];
+    if (c.circle) items.push(`●${c.circle}`);
+    if (c.square) items.push(`■${c.square}`);
+    if (c.triangle) items.push(`▲${c.triangle}`);
+    if (c.rectangle) items.push(`▬${c.rectangle}`);
+    val = items.join(' ');
+    conf = d.total > 0 ? `${d.total} adet` : '';
+    updateStats(mod, 'pass');
+  }else if (mod === 'presence'){
+    status = d.status === 'PASS' ? 'pass' : 'fail';
+    label = status === 'pass' ? '✓ TAMAM' : '✗ EKSİK';
+    val = `${d.detected_count} tespit` + (d.expected_count ? ` / ${d.expected_count} beklenen` : '');
+    conf = d.message || '';
+  }
+  badge.className = status;
+  badge.querySelector('i').className = `fas fa-${status==='pass'?'check-circle':'times-circle'}`;
+  badge.querySelector('span').innerHTML = label;
+  resultBar.classList.add('visible');
+  rbLabel.textContent = label;
+  rbValue.textContent = val;
+  rbConf.textContent = conf;
+  rbValue.className = `val ${status}`;
+  updateStats(mod, status);
+  setTimeout(() => { badge.className = ''; }, 3000);
+  if (S.autoMode && S.cam && !S.busy) {
+    S.autoTimer = setTimeout(capture, 800);
+  }
+}
+
+// ===== STATS =====
+function updateStats(mod, status){
+  S.stats.total++;
+  if (status === 'pass') S.stats.pass++;
+  else S.stats.fail++;
+  $('#stat-total').textContent = S.stats.total;
+  $('#stat-pass').textContent = S.stats.pass;
+  $('#stat-fail').textContent = S.stats.fail;
+}
+
+// ===== AUTO MODE =====
+autoBtn.addEventListener('click', () => {
+  if (S.autoMode) { stopAuto(); } else { startAuto(); }
+});
+function startAuto(){
+  if (!S.cam) { showToast('Kamera gerekli'); return; }
+  S.autoMode = true;
+  autoBtn.classList.add('active');
+  autoBtn.innerHTML = '<i class="fas fa-stop"></i> Durdur';
+  capture();
+}
+function stopAuto(){
+  S.autoMode = false;
+  clearTimeout(S.autoTimer);
+  autoBtn.classList.remove('active');
+  autoBtn.innerHTML = '<i class="fas fa-sync-alt"></i> Oto';
+}
+// ===== MODULES =====
+$$('.mod-tab').forEach(t => {
+  t.addEventListener('click', () => {
+    $$('.mod-tab').forEach(x => x.classList.remove('active'));
+    t.classList.add('active');
+    S.mod = t.dataset.mod;
+    stopAuto();
+    resultBar.classList.remove('visible');
+    badge.className = '';
+    drawGuide();
+    showToast(`Modül: ${t.textContent.trim()}`);
+  });
+});
+
+// ===== SETTINGS PANEL =====
+setBtn.addEventListener('click', () => {
+  panel.classList.toggle('open');
+  if (panel.classList.contains('open')) renderSettings();
+});
+$('#panel-handle').addEventListener('click', () => panel.classList.remove('open'));
+histBtn.addEventListener('click', () => {
+  panel.classList.add('open');
+  renderHistory();
+});
+
+function renderSettings(){
+  const m = S.mod;
+  let html = `<h2><i class="fas fa-sliders-h"></i> Ayarlar - ${m==='inkjet'?'Inkjet Okuyucu':m==='count'?'Nesne Sayıcı':'Varlık Kontrolü'}</h2>`;
+  if (m === 'inkjet'){
+    html += `
+      <div class="setting-group"><label>Min. Güven Oranı</label>
+        <input type="range" min="0.1" max="0.99" step="0.05" value="0.3" id="set-inkjet-conf">
+        <div class="range-label"><span>Düşük</span><span id="set-inkjet-conf-val">0.30</span><span>Yüksek</span></div>
+      </div>
+      <div class="setting-group"><label>Batch No Deseni (Regex)</label>
+        <input type="text" value="[A-Z0-9]{4,12}" id="set-batch-pat" placeholder="örn: [A-Z0-9]{6,10}">
+      </div>
+      <div class="setting-group"><label>Referans Görüntü</label>
+        <button class="btn btn-secondary" onclick="captureRef()"><i class="fas fa-camera"></i> Referans Yakala</button>
+      </div>`;
+  }else if (m === 'count'){
+    html += `
+      <div class="setting-row">
+        <div class="setting-group"><label>Min. Alan (px²)</label><input type="number" value="100" id="set-min-area" step="50"></div>
+        <div class="setting-group"><label>Max. Alan (px²)</label><input type="number" value="100000" id="set-max-area" step="1000"></div>
+      </div>
+      <div class="setting-group"><label>Dairesellik Eşik</label>
+        <input type="range" min="0.5" max="0.95" step="0.05" value="0.75" id="set-circ">
+        <div class="range-label"><span>0.50</span><span id="set-circ-val">0.75</span><span>0.95</span></div>
+      </div>`;
+  }else if (m === 'presence'){
+    html += `
+      <div class="setting-group"><label>Beklenen Ürün Sayısı</label>
+        <input type="number" value="6" min="1" max="999" id="set-expected">
+      </div>
+      <div class="setting-group"><label>Hassasiyet (Kontrast eşik)</label>
+        <input type="range" min="1" max="20" step="1" value="5" id="set-sens">
+        <div class="range-label"><span>Düşük</span><span id="set-sens-val">5</span><span>Yüksek</span></div>
+      </div>`;
+  }
+  html += `<div style="margin-top:12px"><button class="btn btn-save" onclick="showToast('Ayarlar kaydedildi')"><i class="fas fa-check"></i> Uygula</button></div>`;
+  panelContent.innerHTML = html;
+  // Range listeners
+  document.querySelectorAll('input[type=range]').forEach(r => {
+    const v = document.getElementById(r.id+'-val');
+    if (v) r.addEventListener('input', () => v.textContent = parseFloat(r.value).toFixed(2));
+  });
+}
+
+function renderHistory(){
+  panelContent.innerHTML = '<h2><i class="fas fa-clock"></i> Geçmiş</h2><p style="color:var(--text3);font-size:12px">Yükleniyor...</p>';
+  fetch('/api/vision/history?limit=30').then(r=>r.json()).then(d => {
+    if (!d.data || !d.data.length) {
+      panelContent.innerHTML = '<h2><i class="fas fa-clock"></i> Geçmiş</h2><p style="color:var(--text3);font-size:12px">Henüz kayıt yok</p>';
+      return;
+    }
+    let html = '<h2><i class="fas fa-clock"></i> Geçmiş</h2>';
+    d.data.forEach(h => {
+      const st = h.status==='PASS'||h.status==='OK'?'pass':'fail';
+      html += `<div class="history-item">
+        <span class="h-status ${st}"></span>
+        <span style="font-size:10px;color:var(--text3);min-width:50px">${h.module}</span>
+        <span style="flex:1;font-size:11px">${h.details||h.status}</span>
+        <span class="h-time">${h.created_at||''}</span>
+      </div>`;
+    });
+    panelContent.innerHTML = html;
+  }).catch(() => {
+    panelContent.innerHTML = '<h2><i class="fas fa-clock"></i> Geçmiş</h2><p style="color:var(--text3);font-size:12px">Yüklenemedi</p>';
+  });
+}
+
+async function captureRef(){
+  if (!S.cam) { showToast('Önce kamerayı başlatın'); return; }
+  const img = captureFrame();
+  const f = new FormData();
+  f.append('image', img.split(',')[1]);
+  f.append('module', S.mod);
+  try {
+    const r = await fetch(`/api/vision/reference/${S.mod}`, {method:'POST', body:f});
+    const d = await r.json();
+    showToast(d.saved ? '✓ Referans kaydedildi' : '✗ Hata');
+  } catch(e) { showToast('Hata: '+e.message); }
+}
+
+// ===== TOAST =====
+let tTimer;
+function showToast(m){
+  toast.textContent = m;
+  toast.classList.add('show');
+  clearTimeout(tTimer);
+  tTimer = setTimeout(() => toast.classList.remove('show'), 3000);
+}
+
+// ===== KEYBOARD =====
+document.addEventListener('keydown', e => {
+  if ((e.key === ' ' || e.key === 'Enter') && document.activeElement?.tagName !== 'INPUT'){
+    e.preventDefault(); capture();
+  }
+});
+
+// ===== PWA =====
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('/vision/sw.js').catch(() => {});
+}
+
+// ===== FETCH HELPER =====
+async function fetchStats(){
+  try {
+    const r = await fetch('/api/vision/stats');
+    const d = await r.json();
+    if (d.stats) {
+      let t=0, p=0, f=0;
+      Object.values(d.stats).forEach(s => { t+=s.total; p+=s.pass; f+=s.fail; });
+      S.stats = {total: t, pass: p, fail: f};
+      $('#stat-total').textContent = t;
+      $('#stat-pass').textContent = p;
+      $('#stat-fail').textContent = f;
+    }
+  } catch(e) {}
+}
+fetchStats();
+
+// ===== INIT =====
+startCam();
+</script>
+</body>
+</html>

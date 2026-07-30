@@ -1,0 +1,7 @@
+flask>=3.0
+gunicorn
+opencv-python-headless
+numpy
+easyocr
+Pillow
+scipy

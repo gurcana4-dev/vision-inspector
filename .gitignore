@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+*.db
+.certs/
+uploads/
+references/
+instance/
+.DS_Store
+*.bat
+debug_*.txt
